@@ -1,22 +1,24 @@
-# Multimodal DC Metro Optimization Simulation
+# Multimodal Transit Simulation & Fleet Optimaztion
 
-A comprehensive simulation and optimization framework for analyzing high-speed rail and bus transportation networks in the Washington D.C. metropolitan area. This project uses discrete-event simulation and queueing theory to model passenger flow through a multi-modal transit system and identifies optimal fleet configurations.
+A Java-based transportation simulation and Python analysis pipeline for evaluating train and bus fleet configurations along a hypothetical eight-station Frederick–Washington, DC transit corridor.
 
-The project simultaes a "Straight Line" route from Frederick, MD, traveling down the I-270 corridor to **Washington, D.C.** with 8 stations in between.
+The simulation models synthetic commuter arrivals, station queues, bus transfers, train capacity, and passenger travel times. A parallel parameter sweep evaluates fleet configurations, while Python analysis identifies configurations satisfying defined throughput and service-time constraints.
 
-## Project Overview
+**Technologies**: Java 17, Python, pandas, NumPy, Matplotlib, GitHub Actions
 
-This project simulates a hub-and-spoke transit system where:
-- **Buses** collect passengers from local areas and bring them to train stations
-- **Trains** transport passengers between major stations along a high-speed rail line
-- The system serves **895,266 workers** across 8 stations from Frederick, MD to Washington, D.C.
+## Key Features
 
-The simulation models realistic operational constraints including:
-- Time-of-day demand patterns (peak hours, off-peak, late night)
-- Station dwell times with parallel boarding through multiple doors
-- Train headway constraints
-- Bus route distances based on station population density
-- 28-hour simulation duration (24 hours of passenger generation + 4 hours clearance)
+- Custom queue data structures and passenger transportation simulation
+
+- Parallel fleet-configuration experiments using Java ExecutorService
+
+- Time-dependent synthetic passenger demand
+
+- Constraint-based fleet selection and performance analysis
+
+- CSV reports and comparative visualizations
+
+**Scope**: This is a hypothetical transportation model using configurable assumptions, not a validated model of actual WMATA or regional transit operations.
 
 ## Key Findings
 
