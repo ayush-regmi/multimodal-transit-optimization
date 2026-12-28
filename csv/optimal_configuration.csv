@@ -1,7 +1,3 @@
-Metric,Value
-Recommended Trains,55
-Recommended Buses,280
-Buses per Train,5.1
-Service Time (min),35.24
-Completed Jobs,708092
-Efficiency (jobs/vehicle),2113.71
+TransitShare,Trains,Buses,AvgMinutes,MarginMinutes,LongestMinutes,ServedPercent,CostPerHour
+0.22,21,90,44.9,0.04,83,100.0,98069
+1.0,49,280,44.9,0.07,98,100.0,247855

@@ -11,27 +11,30 @@ public class Config {
         private String stationName;
         private double originDistance;
         private int population;
-        private int numWorkers;
+        private int outboundCommuters; // Residents who work in another town
+        private int inboundWorkers;    // Workers who live in another town
 
-        public StationConfig(String stationName, double originDistance, int population, int numWorkers) {
+        public StationConfig(String stationName, double originDistance, int population, int outboundCommuters, int inboundWorkers) {
             this.stationName = stationName;
             this.originDistance = originDistance;
             this.population = population;
-            this.numWorkers = numWorkers;
+            this.outboundCommuters = outboundCommuters;
+            this.inboundWorkers = inboundWorkers;
         }
 
         // Getters for each field
         public String getStationName() { return stationName; }
         public double getOriginDistance() { return originDistance; }
         public int getPopulation() { return population; }
-        public int getNumWorkers() { return numWorkers; }
+        public int getOutboundCommuters() { return outboundCommuters; }
+        public int getInboundWorkers() { return inboundWorkers; }
     }
 
     public List<StationConfig> getStationConfigs(String stationConfigFile) {
         return loadStationConfigs(stationConfigFile);
     }
 
-    //CSV Format: stationName,originDistance,population,numWorkers,busCapacity,numBusses,busSpeed.
+    // CSV format: stationName,originDistance,population,outboundCommuters,inboundWorkers
     private List<StationConfig> loadStationConfigs(String stationConfigFile) {
         List<StationConfig> stationConfigs = new ArrayList<>();
         try {
@@ -40,19 +43,19 @@ public class Config {
             configReader.nextLine();
             while (configReader.hasNextLine()) {
                 String[] configData = configReader.nextLine().split(",");
-                if(configData.length < 4) continue;
+                if(configData.length < 5) continue;
 
                 String stationName = configData[0];
                 double originDistance = Double.parseDouble(configData[1]);
                 int population = Integer.parseInt(configData[2]);
-                int numWorkers = Integer.parseInt(configData[3]);
+                int outboundCommuters = Integer.parseInt(configData[3]);
+                int inboundWorkers = Integer.parseInt(configData[4]);
 
-                stationConfigs.add(new StationConfig(stationName, originDistance, population, numWorkers));
+                stationConfigs.add(new StationConfig(stationName, originDistance, population, outboundCommuters, inboundWorkers));
             }
             configReader.close();
         } catch (FileNotFoundException e) {
-            System.out.println("Error: Configuration file not found at " + stationConfigFile);
-            e.printStackTrace();
+            throw new java.io.UncheckedIOException("Station file not found: " + stationConfigFile, e);
         }
         return stationConfigs;
     }
@@ -64,9 +67,9 @@ public class Config {
         try {
             File tempFile = File.createTempFile("testConfigValid", ".csv");
             try (PrintWriter writer = new PrintWriter(tempFile)) {
-                writer.println("stationName,originDistance,population,numWorkers");
-                writer.println("StationA,100.5,5000,200");
-                writer.println("StationB,200.0,6000,300");
+                writer.println("stationName,originDistance,population,outboundCommuters,inboundWorkers");
+                writer.println("StationA,100.5,5000,200,50");
+                writer.println("StationB,200.0,6000,300,50");
             }
             Config config = new Config();
             List<StationConfig> stations = config.getStationConfigs(tempFile.getAbsolutePath());
@@ -80,7 +83,7 @@ public class Config {
                 result.recordNewTask("StationA".equals(stationA.getStationName()));
                 result.recordNewTask(stationA.getOriginDistance() == 100.5);
                 result.recordNewTask(stationA.getPopulation() == 5000);
-                result.recordNewTask(stationA.getNumWorkers() == 200);
+                result.recordNewTask(stationA.getOutboundCommuters() == 200 && stationA.getInboundWorkers() == 50);
             } else {
                 result.recordNewTask(false);
                 result.recordNewTask(false);
@@ -94,7 +97,7 @@ public class Config {
                 result.recordNewTask("StationB".equals(stationB.getStationName()));
                 result.recordNewTask(stationB.getOriginDistance() == 200.0);
                 result.recordNewTask(stationB.getPopulation() == 6000);
-                result.recordNewTask(stationB.getNumWorkers() == 300);
+                result.recordNewTask(stationB.getOutboundCommuters() == 300 && stationB.getInboundWorkers() == 50);
             } else {
                 result.recordNewTask(false);
                 result.recordNewTask(false);
@@ -107,20 +110,23 @@ public class Config {
             for (int i = 0; i < 9; i++) result.recordNewTask(false);
         }
 
-        // Test Case 2: Invalid file path handling
-        String invalidPath = "invalid_path.csv";
+        // Test Case 2: A missing file is an error, not an empty network
         Config config = new Config();
-        List<StationConfig> stations = config.getStationConfigs(invalidPath);
-        result.recordNewTask(stations.isEmpty());
+        try {
+            config.getStationConfigs("invalid_path.csv");
+            result.recordNewTask(false);
+        } catch (java.io.UncheckedIOException e) {
+            result.recordNewTask(true);
+        }
 
         // Test Case 3: CSV with invalid lines
         try {
             File tempFile = File.createTempFile("testConfigInvalid", ".csv");
             try (PrintWriter writer = new PrintWriter(tempFile)) {
-                writer.println("stationName,originDistance,population,numWorkers");
-                writer.println("StationC,150.0,4000,100");
+                writer.println("stationName,originDistance,population,outboundCommuters,inboundWorkers");
+                writer.println("StationC,150.0,4000,100,50");
                 writer.println("InvalidLine,300,500");
-                writer.println("StationD,250.0,7000,350");
+                writer.println("StationD,250.0,7000,350,50");
             }
             List<StationConfig> stations3 = config.getStationConfigs(tempFile.getAbsolutePath());
 

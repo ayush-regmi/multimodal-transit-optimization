@@ -1,5 +1,5 @@
 import java.util.ArrayList;
-import java.util.List; //List only used for Unit Test
+import java.util.List;
 
 public class LoopingQueue<T> extends Queue<T> {
     protected class DoublyQueueRecord extends QueueRecord {
@@ -18,6 +18,12 @@ public class LoopingQueue<T> extends Queue<T> {
     private final List<CityInfoHolder> stationInfo = new ArrayList<>();
 
     public boolean getDirection() { return forward; }
+
+    /** The value the next dequeue will return, without moving forward. */
+    public T peek() { return current.value; }
+
+    /** True if the next value is the first or last in the queue, where the direction reverses. */
+    public boolean isAtEnd() { return current.nextrecord == null || current.prevrecord == null; }
 
     private CityInfoHolder[] stationNames;
 
@@ -48,7 +54,7 @@ public class LoopingQueue<T> extends Queue<T> {
     public void enqueue(T value) {
         DoublyQueueRecord newRecord = new DoublyQueueRecord(value);
         if (newRecord.value instanceof Station s) {
-            stationInfo.add(new CityInfoHolder(s.getName(), s.getNumWorkers(), s.getDistanceFromOriginStation()));
+            stationInfo.add(new CityInfoHolder(s.getName(), s.getDistanceFromOriginStation()));
         }
 
         if (current == null) {
@@ -130,14 +136,14 @@ public class LoopingQueue<T> extends Queue<T> {
         boolean originalUnchanged = lq.dequeue().getOnboardingStation().equals(expectedPattern[4]);
         result.recordNewTask(cloneEqual && originalUnchanged);
 
-        // Test 5: getStationNames - Test is not completely necessary so I just commented it out, but weird that it doesn't work. In an actual scenario, it works fine. Issue with test?
-        //CityInfoHolder[] stations = lq.getStationNames();
-        //boolean stationNamesCorrect = stations.length >= 4 &&
-        //        stations[0].getName().equals("frederick") &&
-        //        stations[1].getName().equals("westminster") &&
-        //        stations[2].getName().equals("dc") &&
-        //        stations[3].getName().equals("frostburg");
-        //result.recordNewTask(stationNamesCorrect);
+        // Test 5: getStationNames lists every station in route order
+        LoopingQueue<Station> stations = new LoopingQueue<>();
+        for (String name : new String[] { "frederick", "westminster", "dc" }) {
+            stations.enqueue(new Station(name, 0, 0, null, CommuteDemand.StationDemand.none(), 1));
+        }
+        CityInfoHolder[] names = stations.getStationNames();
+        result.recordNewTask(names.length == 3 && names[0].getName().equals("frederick")
+                && names[1].getName().equals("westminster") && names[2].getName().equals("dc"));
 
         return result;
     }

@@ -36,16 +36,29 @@ public class Queue<T> {
 
     public T dequeue() {
         if(current == null) return null;
-        
+
         QueueRecord returnR = current;
         current = current.nextrecord;
-        
+
         if(current == null) {
             tail = null;
         }
-        
+
         length--;
         return returnR.value;
+    }
+
+    /** Moves all records of another queue to the front of this one, keeping their order. */
+    public void putBackInFront(Queue<T> other) {
+        if (other.current == null) return;
+        other.tail.nextrecord = current;
+        if (current == null) tail = other.tail;
+        current = other.current;
+        length += other.length;
+
+        other.current = null;
+        other.tail = null;
+        other.length = 0;
     }
 
     public static UnitTestResult UnitTest() {
@@ -69,6 +82,19 @@ public class Queue<T> {
         result.recordNewTask(queue.getLength() == 0); // Test length after all dequeues
 
         result.recordNewTask(queue.dequeue() == null); // Test dequeue on empty queue
+
+        // Test putting records back in front of a queue, then of an empty queue
+        Queue<Integer> front = new Queue<>();
+        front.enqueue(1);
+        front.enqueue(2);
+        queue.enqueue(3);
+        queue.putBackInFront(front);
+        result.recordNewTask(front.isQueueEmpty() && queue.getLength() == 3
+                && queue.dequeue() == 1 && queue.dequeue() == 2 && queue.dequeue() == 3);
+        front.enqueue(4);
+        queue.putBackInFront(front);
+        queue.enqueue(5);
+        result.recordNewTask(queue.dequeue() == 4 && queue.dequeue() == 5 && queue.isQueueEmpty());
 
         return result;
     }
