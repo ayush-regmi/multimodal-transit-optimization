@@ -1,88 +1,42 @@
-name: Run Simulation
+name: Full experiment
 
+# Runs all 30,030 simulations, so it only starts by hand from the Actions tab
 on:
-  workflow_dispatch:  # Allows manual triggering from GitHub Actions tab
-  push:
-    branches:
-      - main
-      - master
-    paths:
-      - 'src/**'
-      - 'csv/stations.csv'
-      - '.github/workflows/run-simulation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  run-simulation:
+  experiment:
     runs-on: ubuntu-latest
-    timeout-minutes: 360  # 6 hours max (GitHub Actions limit)
-    
+    timeout-minutes: 120
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-      
-    - name: Set up Java
-      uses: actions/setup-java@v4
-      with:
-        java-version: '17'
-        distribution: 'temurin'
-        
-    - name: Compile Java source files
-      run: |
-        mkdir -p out/production/MultiModal-DC-Metro-Optimization-Simulation
-        javac -d out/production/MultiModal-DC-Metro-Optimization-Simulation src/*.java
-        echo "Compilation successful"
-        
-    - name: Run simulation
-      run: |
-        echo "Starting simulation..."
-        echo "This will test 200 configurations (10 trains × 20 buses)"
-        echo "Each configuration simulates 24 hours of operation"
-        echo "Estimated runtime: 1.5-3 hours"
-        java -cp out/production/MultiModal-DC-Metro-Optimization-Simulation Main
-        
-    - name: Display results summary
-      run: |
-        if [ -f csv/results.csv ]; then
-          echo "=== Simulation Results Summary ==="
-          echo "Total configurations tested: $(tail -n +2 csv/results.csv | wc -l)"
-          echo "First few results:"
-          head -n 5 csv/results.csv
-          echo "..."
-          echo "Last few results:"
-          tail -n 5 csv/results.csv
-        else
-          echo "ERROR: results.csv not found!"
-          exit 1
-        fi
-        
-    - name: Set up Python (for optimization analysis)
-      uses: actions/setup-python@v5
-      with:
-        python-version: '3.11'
-        
-    - name: Install Python dependencies
-      run: |
-        pip install -r requirements.txt
-        
-    - name: Run optimization analysis
-      continue-on-error: true  # Don't fail if analysis has issues
-      run: |
-        if [ -f optimized.py ] && [ -f csv/results.csv ]; then
-          echo "Running optimization analysis..."
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Compile and test
+        run: |
+          javac -d out src/*.java
+          java -ea -cp out UnitTest
+      - name: Run the experiment
+        run: java -cp out Main
+      - name: Analyse results and draw charts
+        run: |
+          pip install -r requirements.txt
           python optimized.py
-        else
-          echo "Skipping optimization analysis (optimized.py or results.csv not found)"
-        fi
-        
-    - name: Upload simulation results
-      uses: actions/upload-artifact@v4
-      with:
-        name: simulation-results
-        path: |
-          csv/results.csv
-          optimal_configuration.csv
-          optimization_analysis.png
-          cost_benefit_analysis.png
-        retention-days: 30
-        if-no-files-found: warn
-
+          python plots.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: experiment-results
+          path: |
+            csv/
+            plot/
+          if-no-files-found: error
+          retention-days: 30

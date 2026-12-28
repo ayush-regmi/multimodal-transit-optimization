@@ -15,15 +15,6 @@ public class UnitTestResult {
         System.out.println("Starting " + className + " unit test");
     }
 
-    public UnitTestResult(String className, int testsRun, int testsFinished) {
-        this.className = className;
-        this.testsrun = testsRun;
-        this.testsfinished = testsFinished;
-        this.errors = new ArrayList<>();
-
-        System.out.println("Starting " + className + " unit test");
-    }
-
     public int getTestsRun() { return testsrun; }
     public int getTestsFinished() { return testsfinished; }
     public String getErrors() { return String.join("\n", errors); }

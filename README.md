@@ -1,279 +1,107 @@
-# Multimodal Transit Simulation & Fleet Optimaztion
+# Multimodal Transit Optimization
 
-A Java-based transportation simulation and Python analysis pipeline for evaluating train and bus fleet configurations along a hypothetical eight-station Frederick–Washington, DC transit corridor.
+**What is the cheapest mix of trains and buses that still gives commuters a good trip?**
 
-The simulation models synthetic commuter arrivals, station queues, bus transfers, train capacity, and passenger travel times. A parallel parameter sweep evaluates fleet configurations, while Python analysis identifies configurations satisfying defined throughput and service-time constraints.
+This project simulates a day of commuting on a hypothetical eight-station rail line from Frederick, Maryland
+to Washington, DC, with feeder buses at every station. It tests 3,003 fleets and picks the cheapest one that
+meets a fixed service target. The simulation is written in Java and the analysis in Python.
 
-**Technologies**: Java 17, Python, pandas, NumPy, Matplotlib, GitHub Actions
+## Result
 
-## Key Features
+The target is an average trip of 45 minutes or less, including waiting, with at least 95% of trips completed.
 
-- Custom queue data structures and passenger transportation simulation
+| Demand | Cheapest fleet | Average trip | Longest trip | Operating cost |
+|---|---|---|---|---|
+| 22% of commuters ride (about today's transit share) | **21 trains, 90 buses** | 44.9 min | 83 min | $98,000 per hour |
+| All commuters ride (upper limit) | **49 trains, 280 buses** | 44.9 min | 98 min | $248,000 per hour |
 
-- Parallel fleet-configuration experiments using Java ExecutorService
+**The last few minutes are the expensive ones.** With 22% of commuters riding, accepting a 50-minute average
+cuts the fleet to 11 trains and 60 buses, and the cost by 44%.
 
-- Time-dependent synthetic passenger demand
+![Line chart of average trip time against hourly operating cost. Trip time falls steeply at first, then levels off just above 42 minutes.](plot/2_cost_vs_trip_time.png)
 
-- Constraint-based fleet selection and performance analysis
+The full method, more charts and sensitivity checks are in [docs/experiment.md](docs/experiment.md).
 
-- CSV reports and comparative visualizations
+## How it works
 
-**Scope**: This is a hypothetical transportation model using configurable assumptions, not a validated model of actual WMATA or regional transit operations.
+1. **Passengers** appear at bus stops through the day. Census data sets how many commuters each town has,
+   where they work and when they leave home. Everyone travels home 9 hours after leaving.
+2. **Buses** leave at even intervals and take passengers to their train station.
+3. **Trains** run back and forth along the line. An event queue processes each arrival in time order. Trains
+   have limited seats, stop for longer when more people get on or off, and stay at least 90 seconds apart.
+4. **The experiment** runs every fleet with the same five sets of passengers, in two demand cases. That makes
+   30,030 simulations, run in parallel.
+5. **The analysis** keeps fleets whose 95% confidence interval meets the target, then picks the cheapest using
+   operating costs from the National Transit Database.
 
-## Key Findings
+## Run it
 
-### Optimal Configuration
-Based on analysis of thousands of fleet configurations, the **minimum viable fleet** that meets the 70% service level requirement is:
-
-- **55 Trains** (1,000 passenger capacity, 250 km/h speed)
-- **280 Buses** (50 passenger capacity, 75 km/h speed)
-- **Service Level**: 79.1% of workers served (708,092 completed trips)
-- **Average Service Time**: 35.24 minutes
-- **Efficiency**: 2,113.71 jobs per vehicle
-
-### Critical Discoveries
-
-1. **Train-Limited System**: The system is train-limited, not bus-limited. Adding trains provides linear improvements in throughput, while buses plateau around 180-400 units.
-
-2. **Plateau Points**:
-   - **Jobs plateau at 30 trains**: Beyond 30 trains, completed jobs stabilize around 700,000, but service time continues improving
-   - **Service time plateaus at 55 trains**: After 55 trains, additional trains provide minimal service time improvements
-   - **Bus plateau at 180 buses**: Jobs plateau when buses reach ~180 units
-   - **Bus service time plateau at 400 buses**: Service time improvements diminish after 400 buses
-
-3. **Operational Bottleneck**: The original simulation revealed a "dwell time trap" where trains spent 6+ minutes at stations due to sequential boarding. This was solved by modeling parallel boarding through multiple doors (10x faster boarding).
-
-## Project Structure
-
-```
-├── src/                    # Java simulation source code
-│   ├── Main.java          # Main entry point, runs parameter sweep
-│   ├── Simulation.java    # Core simulation engine
-│   ├── BatchServerQueue.java  # Train queueing logic
-│   ├── Station.java       # Station and passenger generation
-│   └── ...
-├── csv/
-│   ├── stations.csv       # Station configuration (population, workers, distances)
-│   ├── results.csv        # Simulation results (all configurations)
-│   └── optimal_configuration.csv  # Recommended configuration
-├── plot/                  # Generated visualizations
-│   ├── 1-4_rate_of_change_*.png  # Rate of change analysis
-│   ├── 5_buses_per_train_heatmap.png
-│   ├── 6-9_*_plateau.png  # Plateau analysis plots
-│   └── 10_summary_statistics.txt
-├── optimized.py           # Python analysis and visualization script
-└── requirements.txt       # Python dependencies
-```
-
-## How to Run
-
-### Prerequisites
-
-- **Java JDK 8+** (for simulation)
-- **Python 3.7+** (for analysis)
-- Python packages: `pandas`, `matplotlib`, `seaborn`, `numpy`
-
-### Step 1: Compile Java Simulation
+You need Python 3.11 or newer. The simulation results are included, so the analysis takes a few seconds:
 
 ```bash
-javac -d out/production/MultiModal-DC-Metro-Optimization-Simulation src/*.java
-```
-
-### Step 2: Run Simulation
-
-The simulation tests multiple fleet configurations in parallel:
-
-```bash
-java -cp out/production/MultiModal-DC-Metro-Optimization-Simulation Main
-```
-
-## Cloud Execution (GitHub Actions)
-
-This repository includes a CI/CD pipeline (.github/workflows/run-simulation.yml) that:
-
-1. Provisions a Linux runner.
-
-2. Compiles the Java application.
-
-3. Executes the full simulation suite (testing hundreds of fleet combinations).
-
-4. Runs the Python optimization analysis.
-
-5. Uploads the results (csv and plot folders) as a downloadable artifact.
-
-### To trigger a run:
-
-1. Go to the Actions tab in this repository.
-
-2. Select the Run Simulation workflow.
-
-3. Click the Run workflow button.
-
-
-**Configuration Parameters** (in `Main.java`):
-- Train range: 1-80 trains (step size: 1)
-- Bus range: 1-800 buses (step size: 10)
-- Simulation duration: 28 hours (1680 minutes)
-- Train capacity: 1,000 passengers
-- Train speed: 250 km/h
-- Bus capacity: 50 passengers
-- Bus speed: 75 km/h
-
-**Output**: Results are saved to `csv/results.csv` with columns:
-- `Trains`, `Buses`
-- `AvgServiceTime` (minutes)
-- `LongestServiceTime` (minutes)
-- `CompletedJobs` (number of successful trips)
-
-**Note**: Full parameter sweep can take 1-3 hours depending on hardware. The simulation uses parallel processing to speed up execution.
-
-### Step 3: Analyze Results
-
-Run the Python optimization script to:
-- Identify optimal configuration
-- Generate visualizations
-- Analyze plateau points and rate of change
-
-```bash
+git clone https://github.com/ayush-regmi/multimodal-transit-optimization.git
+cd multimodal-transit-optimization
 pip install -r requirements.txt
-python optimized.py
+python optimized.py    # pick the fleets
+python plots.py        # draw the charts
 ```
 
-**Output**:
-- Visualizations saved to `plot/` directory
-- Summary statistics in `plot/10_summary_statistics.txt`
-- Optimal configuration in `csv/optimal_configuration.csv`
+To rerun all the simulations, you also need Java 17 or newer. This takes about 6 minutes on an 11-core laptop:
 
-## Visualizations Explained
+```bash
+javac -d out src/*.java
+java -cp out Main
+```
 
-### Rate of Change Analysis (Plots 1-4)
+To run the tests:
 
-These plots show how adding vehicles impacts system performance:
+```bash
+java -ea -cp out UnitTest
+python -m unittest
+```
 
-**Plot 1: Service Time Rate vs Trains** (Bus Range: 150-300)
-- Shows improvement in service time per additional train
-- Helps identify where train additions provide diminishing returns
-- X-axis: Number of trains
-- Y-axis: Service time improvement rate (min/train)
-![Plot 1](plot/1_rate_of_change_service_time_vs_trains.png)
+GitHub Actions runs the tests on every push. It can also run the full experiment, started by hand from the
+Actions tab.
 
-**Plot 2: Service Time Rate vs Buses** (Train Range: 20-40)
-- Shows improvement in service time per additional bus
-- Demonstrates bus effectiveness within a fixed train fleet
-- X-axis: Number of buses
-- Y-axis: Service time improvement rate (min/bus)
-![Plot 2](plot/2_rate_of_change_service_time_vs_buses.png)
+## Project layout
 
-**Plot 3: Jobs Rate vs Trains** (Bus Range: 150-300)
-- Shows increase in completed jobs per additional train
-- Critical for understanding train-limited bottlenecks
-- X-axis: Number of trains
-- Y-axis: Jobs improvement rate (jobs/train)
-![Plot 3](plot/3_rate_of_change_jobs_vs_trains.png)
+| Path | Contents |
+|---|---|
+| `src/` | Simulation and its tests. `Main.java` sets up the experiment and `Simulation.java` runs one day |
+| `optimized.py` | Picks the cheapest fleet that meets the target |
+| `plots.py` | Draws the charts in `plot/` |
+| `csv/` | Station data, simulation results and chosen fleets |
+| `docs/` | [Experiment](docs/experiment.md), and [data sources and assumptions](docs/data-sources.md) |
 
-**Plot 4: Jobs Rate vs Buses** (Train Range: 20-40)
-- Shows increase in completed jobs per additional bus
-- Helps identify bus saturation points
-- X-axis: Number of buses
-- Y-axis: Jobs improvement rate (jobs/bus)
-![Plot 4](plot/4_rate_of_change_jobs_vs_buses.png)
+## Limitations
 
-### Plateau Analysis (Plots 6-9)
+This is a model of a hypothetical line, not of real WMATA or MARC service, and not advice for a transit agency.
 
-These plots demonstrate where system performance plateaus:
+- **Speeds are assumptions, and they matter most.** Trains run at 80 km/h between stops. At 55 km/h, the
+  21-train fleet would average 60 minutes instead of 45.
+- **Trips end at the destination station.** Getting from there to work or home is not counted.
+- **Demand is simplified.** It covers commuting on a typical workday, and distance does not make a destination
+  less likely.
+- **Costs cover operations only,** not buying vehicles or building the line.
 
-**Plot 6: Jobs vs Trains Plateau**
-- Shows completed jobs plateauing at **30 trains** (~700,000 jobs)
-- Vertical red line marks the plateau point
-- Shaded region indicates plateau zone
-- **Key Insight**: Adding trains beyond 30 doesn't increase throughput, but improves service time
-![Plot 6](plot/6_jobs_vs_trains_plateau.png)
-**Plot 7: Service Time vs Trains Plateau**
-- Shows service time continues improving beyond 30 trains
-- Plateaus at **55 trains**
-- **Key Insight**: Trains improve service time even after jobs plateau
-![Plot 7](plot/7_service_time_vs_trains_plateau.png)
-**Plot 8: Jobs vs Buses Plateau**
-- Shows completed jobs plateauing at **180 buses**
-- Demonstrates bus saturation point
-- **Key Insight**: System is train-limited, not bus-limited
-![Plot 8](plot/8_jobs_vs_buses_plateau.png)
-**Plot 9: Service Time vs Buses Plateau**
-- Shows service time plateauing at **400 buses**
-- **Key Insight**: Buses have diminishing returns for both metrics
-![Plot 9](plot/9_service_time_vs_buses_plateau.png)
-### Heatmap (Plot 5)
+## What an audit of the first version found
 
-**Buses per Train Heatmap**
-- Color-coded visualization of bus-to-train ratios
-- Helps identify reasonable fleet configurations
-- Yellow lines mark recommended configuration
-- **Key Insight**: Optimal ratio is ~5-10 buses per train
-![Plot 5](plot/5_buses_per_train_heatmap.png)
-## Technical Details
+The first version recommended 55 trains and 280 buses, with a "79.1% service level". Checking that result
+showed it came from the model's own bugs and rules:
 
-### Simulation Model
+| Problem | Effect | Fix |
+|---|---|---|
+| The service level compared trips with total workers, not with trips requested | 79% was simply the demand setting. Almost every simulated passenger finished their trip | Measure completed trips as a share of requested trips |
+| A rule required at least 5 buses per train | The rule set the 280 buses. Without it, the same data gave 70 | Remove the rule and choose by cost |
+| All trains waited for the slowest one at each step | Trains bunched up, with as many as 14 at one station at once | Give each train its own schedule in an event queue |
+| Trips started where the jobs are, with no trips home | Most morning trips started in DC | Use Census data on where commuters live and work |
+| Trains ran at 250 km/h | Trips looked far too fast | Use 80 km/h, between MARC's average and Metro's top speed |
 
-- **Discrete-Event Simulation**: Event-driven model tracking passenger arrivals, boarding, travel, and alighting
-- **Queueing Theory**: M/M/c queues for stations, batch service for trains
-- **Exponential Arrivals**: Poisson process with time-of-day multipliers
-- **Parallel Boarding**: Models multiple doors (10x faster than sequential)
+The tests now cover the simulation bugs.
 
-### Optimization Method
+## Credits
 
-The optimization uses a **lexicographical sorting** approach:
-1. **Hard Constraint**: Must meet 70% service level (626,686+ completed jobs)
-2. **Soft Constraint**: Service time within 20% of best among valid configs
-3. **Minimization**: Sort by trains (ascending), then buses (ascending)
-4. **Result**: Minimum viable fleet that satisfies all constraints
-
-### Performance Metrics
-
-- **Completed Jobs**: Number of passengers who complete their trip
-- **Service Time**: Average time from passenger creation to destination arrival
-- **Service Level**: Percentage of workers served (completed jobs / total workers)
-- **Efficiency**: Completed jobs per vehicle (throughput efficiency)
-
-## Station Configuration
-
-The system models 8 stations along the DC Metro corridor:
-
-| Station | Distance (km) | Population | Workers |
-|---------|--------------|------------|---------|
-| Frederick | 0 | 85,793 | 24,459 |
-| Urbana | 13.7 | 11,985 | 3,490 |
-| Germantown | 30.2 | 91,749 | 26,112 |
-| Gaithersburg | 37.6 | 69,472 | 74,274 |
-| Rockville | 45.0 | 67,297 | 81,479 |
-| Silver Spring | 62.1 | 81,410 | 57,555 |
-| College Park | 68.9 | 34,187 | 70,144 |
-| Washington D.C. | 76.5 | 670,050 | 557,753 |
-
-**Total Workers**: 895,266
-
-## Key Improvements Made
-
-1. **Reduced Dwell Times**: Changed boarding time from 0.5s/person to 0.05s/person (parallel boarding through multiple doors)
-2. **Extended Simulation**: Increased from 24 to 28 hours to allow late-night passengers to complete trips
-3. **Generation Cutoff**: Stop generating new passengers at 24 hours while processing existing ones
-4. **Optimization Refinement**: Switched from composite scoring to minimum viable fleet approach
-
-## Results Summary
-
-The simulation successfully identifies the **minimum viable fleet configuration** that:
-- ✅ Meets 70% service level requirement (79.1% achieved)
-- ✅ Minimizes fleet size (55 trains, 280 buses)
-- ✅ Provides acceptable service time (35.24 min average)
-- ✅ Demonstrates clear plateau points for both vehicle types
-
-## Future Work
-
-- Explore different train/bus capacity configurations
-- Model variable headway strategies
-- Analyze cost-benefit tradeoffs
-- Extend to multi-line networks
-- Incorporate real-time demand adjustments
-
-## License
-
-This project was developed as a CMIS202 Capstone Project by **Ayush Regmi**. 
+Caleb Orchard and Ayush Regmi built the original simulation as a CMIS202 capstone project in spring 2025.
+Caleb wrote much of the original engine, including the queues, the train and station logic, and the first unit
+tests. Ayush added the station configuration and output, and later the parallel experiment, the analysis and
+the automation, followed by the corrected model and new experiment described here.
