@@ -2,9 +2,18 @@
 
 **A simulation of how fleet size affects trip times and operating costs on a commuter transit network.**
 
+**[Open the live dashboard](https://multimodal-transit-simulation-web.vercel.app)**
+
 This project simulates a day of commuting on a hypothetical eight-station rail line from Frederick, Maryland
 to Washington, DC, with feeder buses at every station. It tests 3,003 fleets and picks the cheapest one that
-meets a fixed service target. The simulation is written in Java and the analysis in Python.
+meets a fixed service target. The simulation is written in Java, the analysis in Python, and an interactive
+dashboard runs the same model in the browser.
+
+[![Dashboard with sliders for trains and buses, the simulation results, and trains moving between eight stations at 8:35 AM.](docs/images/dashboard.png)](https://multimodal-transit-simulation-web.vercel.app)
+
+**Contents:** [Result](#result) · [Dashboard](#dashboard) · [How it works](#how-it-works) · [Run it](#run-it) ·
+[Deploy](#deploy-the-dashboard) · [Project layout](#project-layout) · [Limitations](#limitations) · [Audit](#what-an-audit-of-the-first-version-found) ·
+[Credits](#credits)
 
 ## Result
 
@@ -23,6 +32,45 @@ cuts the fleet to 11 trains and 60 buses, and the cost by 44%.
 
 The full method, more charts and sensitivity checks are in [docs/experiment.md](docs/experiment.md).
 
+## Dashboard
+
+The [live dashboard](https://multimodal-transit-simulation-web.vercel.app) simulates one day for any fleet you
+choose, usually in under a second. To run it on your own computer instead, use this command from the project
+folder and go to http://localhost:8000:
+
+```bash
+python -m http.server 8000 -d web
+```
+
+### Choose a fleet and compare it with the targets
+
+Sliders set the number of trains and buses, and ridership can be 22% or 100% of commuters. The results show
+each target next to its actual value. **Apply lowest-cost fleet** loads the best fleet from the full experiment.
+
+Here, 8 trains replace the recommended 21. The fleet costs $45,565 less per hour, but the average trip takes
+60.3 minutes, which misses the target by 15.3. Network Activity shows why: at 8:35 AM, several trains are full
+and 1,217 people are waiting at Silver Spring.
+
+![Results for 8 trains and 90 buses. The travel time target is exceeded, and passengers queue at most stations.](docs/images/undersized-fleet.png)
+
+### See what makes up a trip
+
+The breakdown splits the average trip into waiting and riding. With the recommended 21 trains and 90 buses,
+only about 3 of the 44.9 minutes are spent waiting. That leaves little for a larger fleet to save: no fleet
+tested averages below about 42 minutes. The queue chart shows the morning and evening peaks.
+
+![Trip time breakdown and a chart of passengers waiting through the day, with peaks near 8:30 AM and 5:30 PM.](docs/images/trip-time-and-queues.png)
+
+### Compare every fleet
+
+The heatmap shows the average trip time for all 3,003 fleets over five simulated days. The black line marks the
+45-minute target, and the ring marks the lowest-cost fleet that qualifies. Hovering over a cell shows its
+details, and selecting it loads that fleet.
+
+![Heatmap of average trip time by number of trains and buses, with the 45-minute target outlined.](docs/images/fleet-heatmap.png)
+
+The dashboard's JavaScript simulation is tested against the stored results of the Java one.
+
 ## How it works
 
 1. **Passengers** appear at bus stops through the day. Census data sets how many commuters each town has,
@@ -35,19 +83,6 @@ The full method, more charts and sensitivity checks are in [docs/experiment.md](
 5. **The analysis** keeps fleets whose 95% confidence interval meets the target, then picks the cheapest using
    operating costs from the National Transit Database.
 
-## Interactive page
-
-The `web/` folder is a dashboard for exploring the model. Sliders set the number of trains and buses, and the
-browser simulates one day with that fleet. The page shows the results against both service targets, train
-movements, a trip time breakdown, passenger queues and a heatmap of all 3,003 fleets. Its JavaScript simulation
-is tested against the stored results of the Java one.
-
-```bash
-python -m http.server 8000 -d web    # then open http://localhost:8000
-```
-
-It is a static site with no build step, so any static host can serve the folder.
-
 ## Run it
 
 You need Python 3.11 or newer. The simulation results are included, so the analysis takes a few seconds:
@@ -58,7 +93,7 @@ cd multimodal-transit-simulation
 pip install -r requirements.txt
 python optimized.py    # pick the fleets
 python plots.py        # draw the charts
-python export_web.py   # update the interactive page's data
+python export_web.py   # update the dashboard's data
 ```
 
 To rerun all the simulations, you also need Java 17 or newer. This takes about 6 minutes on an 11-core laptop:
@@ -79,6 +114,20 @@ node --test web/sim.test.js    # needs Node.js 22 or newer
 GitHub Actions runs the tests on every push. It can also run the full experiment, started by hand from the
 Actions tab.
 
+## Deploy the dashboard
+
+The `web/` folder is a static site with no build step or server code, because the simulation runs in the
+visitor's browser. The [live version](https://multimodal-transit-simulation-web.vercel.app) is hosted on
+[Vercel](https://vercel.com). To host your own copy there, import the repository and use these settings:
+
+| Setting | Value |
+|---|---|
+| Root Directory | `web` |
+| Framework Preset | Other |
+| Build and output settings | Leave as they are |
+
+Vercel then redeploys the site whenever `master` changes. Any other static host can serve the same folder.
+
 ## Project layout
 
 | Path | Contents |
@@ -86,9 +135,9 @@ Actions tab.
 | `src/` | Simulation and its tests. `Main.java` sets up the experiment and `Simulation.java` runs one day |
 | `optimized.py` | Picks the cheapest fleet that meets the target |
 | `plots.py` | Draws the charts in `plot/` |
-| `web/` | Interactive page. `export_web.py` writes its data file |
+| `web/` | Dashboard. `export_web.py` writes its data file |
 | `csv/` | Station data, simulation results and chosen fleets |
-| `docs/` | [Experiment](docs/experiment.md), and [data sources and assumptions](docs/data-sources.md) |
+| `docs/` | [Experiment](docs/experiment.md), and [data sources and assumptions](docs/data-sources.md). `docs/images/` holds the screenshots |
 
 ## Limitations
 
