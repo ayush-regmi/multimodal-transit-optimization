@@ -85,9 +85,10 @@ function runSimulation() {
 }
 worker.onmessage = ({ data: message }) => {
   busy = false;
+  // The fleet changed during this run, so its result no longer matches the controls
+  if (waiting) { waiting = false; runSimulation(); return; }
   clearTimeout(slowTimer);
   slowTimer = 0;
-  if (waiting) { waiting = false; runSimulation(); }
   showResult(message.fleet, message.result);
 };
 worker.onerror = () => { 
@@ -117,6 +118,8 @@ function showVerdict(kind, heading, detail) {
   title.textContent = { good: "✓ ", bad: "✕ ", "": "" }[kind] + heading;
   text.textContent = detail;
   $("verdict").replaceChildren(title, text);
+  // Fade the previous numbers while a new result is on its way
+  $("verdict").parentElement.classList.toggle("pending", !kind);
 }
 
 function showGoal(id, met, text) {

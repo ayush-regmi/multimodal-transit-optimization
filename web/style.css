@@ -54,7 +54,8 @@ button:hover { border-color: var(--accent); }
 #verdict p { margin: 2px 0 0; color: var(--muted); font-size: 0.95rem; }
 .good { color: var(--good); }
 .bad { color: var(--bad); }
-dl { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 16px; margin: auto 0; }
+dl { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 16px; margin: auto 0; transition: opacity 0.15s; }
+.pending dl { opacity: 0.4; }
 dt { color: var(--muted); font-size: 0.875rem; }
 dd { margin: 0; font-size: 2rem; font-weight: 650; line-height: 1.2; }
 dd small { font-size: 0.95rem; font-weight: 400; color: var(--muted); }
