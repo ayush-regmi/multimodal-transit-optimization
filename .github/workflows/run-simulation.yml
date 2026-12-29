@@ -32,11 +32,13 @@ jobs:
           pip install -r requirements.txt
           python optimized.py
           python plots.py
+          python export_web.py
       - uses: actions/upload-artifact@v7
         with:
           name: experiment-results
           path: |
             csv/
             plot/
+            web/data.js
           if-no-files-found: error
           retention-days: 30

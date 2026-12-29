@@ -39,6 +39,19 @@ jobs:
       - name: Check that the stored tables match the stored results
         run: |
           python optimized.py
-          git diff --exit-code csv/
+          python export_web.py
+          git diff --exit-code csv/ web/data.js
       - name: Draw the charts
         run: python plots.py
+
+  web:
+    name: Interactive page tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Compare with the Java results
+        run: node --test web/sim.test.js

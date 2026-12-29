@@ -1,6 +1,6 @@
-# Multimodal Transit Optimization
+# Multimodal Transit Simulation
 
-**What is the cheapest mix of trains and buses that still gives commuters a good trip?**
+**A simulation of how fleet size affects trip times and operating costs on a commuter transit network.**
 
 This project simulates a day of commuting on a hypothetical eight-station rail line from Frederick, Maryland
 to Washington, DC, with feeder buses at every station. It tests 3,003 fleets and picks the cheapest one that
@@ -8,7 +8,8 @@ meets a fixed service target. The simulation is written in Java and the analysis
 
 ## Result
 
-The target is an average trip of 45 minutes or less, including waiting, with at least 95% of trips completed.
+The objective is the lowest hourly operating cost with an average trip of 45 minutes or less, including waiting,
+and at least 95% of trips completed.
 
 | Demand | Cheapest fleet | Average trip | Longest trip | Operating cost |
 |---|---|---|---|---|
@@ -34,16 +35,30 @@ The full method, more charts and sensitivity checks are in [docs/experiment.md](
 5. **The analysis** keeps fleets whose 95% confidence interval meets the target, then picks the cheapest using
    operating costs from the National Transit Database.
 
+## Interactive page
+
+The `web/` folder is a dashboard for exploring the model. Sliders set the number of trains and buses, and the
+browser simulates one day with that fleet. The page shows the results against both service targets, train
+movements, a trip time breakdown, passenger queues and a heatmap of all 3,003 fleets. Its JavaScript simulation
+is tested against the stored results of the Java one.
+
+```bash
+python -m http.server 8000 -d web    # then open http://localhost:8000
+```
+
+It is a static site with no build step, so any static host can serve the folder.
+
 ## Run it
 
 You need Python 3.11 or newer. The simulation results are included, so the analysis takes a few seconds:
 
 ```bash
-git clone https://github.com/ayush-regmi/multimodal-transit-optimization.git
-cd multimodal-transit-optimization
+git clone https://github.com/ayush-regmi/multimodal-transit-simulation.git
+cd multimodal-transit-simulation
 pip install -r requirements.txt
 python optimized.py    # pick the fleets
 python plots.py        # draw the charts
+python export_web.py   # update the interactive page's data
 ```
 
 To rerun all the simulations, you also need Java 17 or newer. This takes about 6 minutes on an 11-core laptop:
@@ -58,6 +73,7 @@ To run the tests:
 ```bash
 java -ea -cp out UnitTest
 python -m unittest
+node --test web/sim.test.js    # needs Node.js 22 or newer
 ```
 
 GitHub Actions runs the tests on every push. It can also run the full experiment, started by hand from the
@@ -70,6 +86,7 @@ Actions tab.
 | `src/` | Simulation and its tests. `Main.java` sets up the experiment and `Simulation.java` runs one day |
 | `optimized.py` | Picks the cheapest fleet that meets the target |
 | `plots.py` | Draws the charts in `plot/` |
+| `web/` | Interactive page. `export_web.py` writes its data file |
 | `csv/` | Station data, simulation results and chosen fleets |
 | `docs/` | [Experiment](docs/experiment.md), and [data sources and assumptions](docs/data-sources.md) |
 
@@ -101,7 +118,5 @@ The tests now cover the simulation bugs.
 
 ## Credits
 
-Caleb Orchard and Ayush Regmi built the original simulation as a CMIS202 capstone project in spring 2025.
-Caleb wrote much of the original engine, including the queues, the train and station logic, and the first unit
-tests. Ayush added the station configuration and output, and later the parallel experiment, the analysis and
-the automation, followed by the corrected model and new experiment described here.
+This project began as a capstone for CMIS202 at our community college, built by a team of four. The model and
+experiment were later corrected and extended into the version described here.
