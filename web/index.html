@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multimodal Transit Simulation</title>
+<meta name="description" content="An interactive simulation of a hypothetical transit network between Frederick, Maryland and Washington, DC. Adjust the fleet to see its effect on trip times and operating costs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 16h26' stroke='%23257de0' stroke-width='5'/%3E%3Ccircle cx='16' cy='16' r='7' fill='white' stroke='%23257de0' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="top">
+    <p class="route">Frederick, MD — Washington, DC</p>
+    <a href="https://github.com/ayush-regmi/multimodal-transit-simulation">View on GitHub</a>
+  </div>
+  <h1>Multimodal Transit Simulation</h1>
+  <p>A simulation of a hypothetical transit network connecting Frederick, Maryland, to Washington, DC. Adjust the number of trains and buses to evaluate how fleet size affects passenger wait times, travel duration and operating costs across eight stations.</p>
+  <p class="objective"><b>Objective:</b> Minimize hourly operating cost while keeping the average trip time at 45 minutes or less and the trip completion rate at 95% or more.</p>
+</header>
+
+<main>
+  <section class="controls">
+    <h2>Fleet Configuration</h2>
+    <div class="field">
+      <label for="trains">Number of trains</label><output id="trains-value" for="trains"></output>
+      <input type="range" id="trains">
+    </div>
+    <div class="field">
+      <label for="buses">Number of buses</label><output id="buses-value" for="buses"></output>
+      <input type="range" id="buses">
+    </div>
+    <fieldset aria-describedby="share-note">
+      <legend>Transit ridership</legend>
+      <label><input type="radio" name="share" value="0.22"><span>22% of commuters</span></label>
+      <label><input type="radio" name="share" value="1.0"><span>100% of commuters</span></label>
+    </fieldset>
+    <p class="note" id="share-note">About 22% of commuters in these communities use public transportation today, according to the US Census. 100% is an upper limit.</p>
+    <button type="button" id="best">Apply lowest-cost fleet</button>
+  </section>
+
+  <section class="results">
+    <div>
+      <h2>Simulation Results</h2>
+      <p class="note">One simulated day</p>
+    </div>
+    <div id="verdict" role="status"><b>Running simulation</b><p>Calculating passenger travel times and operating costs.</p></div>
+    <dl>
+      <div><dt>Average trip time</dt><dd id="average">–</dd><dd class="goal" id="average-goal"></dd></div>
+      <div><dt>Trip completion rate</dt><dd id="served">–</dd><dd class="goal" id="served-goal"></dd></div>
+      <div><dt>Maximum trip time</dt><dd id="longest">–</dd><dd class="goal">Longest completed trip</dd></div>
+      <div><dt>Estimated hourly operating cost</dt><dd id="cost">–</dd><dd class="goal" id="cost-goal"></dd></div>
+    </dl>
+  </section>
+
+  <section class="line">
+    <div class="line-head">
+      <h2>Network Activity</h2>
+      <div class="player">
+        <button type="button" id="play"></button>
+        <div>
+          <label for="time">Simulation time · <span id="clock"></span></label>
+          <input type="range" id="time" min="0" max="1680" step="1">
+        </div>
+      </div>
+    </div>
+    <ul class="legend">
+      <li><i style="background:var(--stage-2)"></i>Passengers waiting for a train</li>
+      <li><i class="train-key"></i>Train, filled by occupancy</li>
+      <li>→ Washington-bound, above the track</li>
+      <li>← Frederick-bound, below the track</li>
+    </ul>
+    <div id="line-chart"></div>
+  </section>
+
+  <section>
+    <h2>Trip Time Breakdown</h2>
+    <p class="note">Average time spent at each stage of a completed trip</p>
+    <div id="stage-bar" aria-hidden="true"></div>
+    <ul id="stage-list"></ul>
+  </section>
+
+  <section>
+    <h2>Passenger Queues Over Time</h2>
+    <p class="note">Passengers waiting for buses and trains, across all stations</p>
+    <ul class="legend"><li><i style="background:var(--stage-0)"></i>Bus queues</li><li><i style="background:var(--stage-2)"></i>Train queues</li></ul>
+    <div id="waiting-chart" class="chart"></div>
+  </section>
+
+  <section class="map">
+    <h2>Average Trip Time by Fleet Size</h2>
+    <p class="note">Each cell is one combination of trains and buses, averaged over five simulated days. Select a cell to load its fleet configuration.</p>
+    <p class="legend-title">Average trip time (minutes)</p>
+    <ul class="legend" id="map-legend"></ul>
+    <ul class="legend">
+      <li><i class="selected-key"></i>Selected configuration</li>
+      <li><i class="best-key"></i>Lowest-cost qualifying fleet</li>
+      <li><i class="edge-key"></i>45-minute target</li>
+    </ul>
+    <div id="fleet-map" class="chart"></div>
+  </section>
+
+  <section class="method">
+    <h2>Simulation Methodology</h2>
+    <div class="columns">
+      <div>
+        <h3>Service targets</h3>
+        <p>A fleet qualifies when, across five simulated days, it meets both targets:</p>
+        <ul>
+          <li>Average trip time of 45 minutes or less, including its 95% confidence interval</li>
+          <li>Trip completion rate of at least 95% on every day</li>
+        </ul>
+        <p>Trip time covers waiting for a bus, riding to the station, waiting for a train and riding to the destination station.</p>
+      </div>
+      <div>
+        <h3>Model assumptions</h3>
+        <ul>
+          <li>Trains travel at 80 km/h between stations</li>
+          <li>Buses travel at 20 km/h between stops</li>
+          <li>Each train carries up to 1,000 passengers</li>
+          <li>Commuters return home 9 hours after leaving</li>
+        </ul>
+        <p>The network is hypothetical and does not represent actual WMATA or MARC operations.</p>
+      </div>
+      <div>
+        <h3>Data sources</h3>
+        <ul>
+          <li><b>US Census Bureau:</b> commuting data</li>
+          <li><b>National Transit Database:</b> 2025 operating costs per vehicle-hour. The estimate covers running the whole fleet for one hour, not buying vehicles or building the line.</li>
+        </ul>
+        <p><a href="https://github.com/ayush-regmi/multimodal-transit-simulation">Source code and full methodology on GitHub</a></p>
+      </div>
+    </div>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
